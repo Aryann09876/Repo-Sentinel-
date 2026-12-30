@@ -47,7 +47,7 @@ def fetch(url, branch):
             parts = PurePosixPath(info.filename).parts[1:]
             total += info.file_size
             if (not parts or ".." in parts or info.file_size > MAX_FILE
-                    or total > MAX_TOTAL or len(files) >= MAX_FILES :
+                    or total > MAX_TOTAL or len(files) >= MAX_FILES):
                 skipped += 1
                 continue
             raw = z.read(info)
@@ -117,7 +117,7 @@ def scan_dependencies(files):
             r = httpx.post("https://api.osv.dev/v1/querybatch", json={"queries": q}, timeout=60)
             r.raise_for_status()
             for (path, n, line, *_), res in zip(chunk, r.json()["results"]):
-                found += [finding("osv", f"Known advisory {¾['id']}", "UNKNOWN", path, n, line)
+                found += [finding("osv", f"Known advisory {v['id']}", "UNKNOWN", path, n, line)
                           for v in res.get("vulns", [])]
     except httpx.HTTPError as e:
         return found, f"failed: {type(e).__name__}"
