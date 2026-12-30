@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛡️ Repo-Sentinel
+# 🛡️ Repo-Sentinal
 
 ### Secure your code. Before attackers find it.
 
