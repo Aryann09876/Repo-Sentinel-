@@ -28,7 +28,7 @@ Paste a public GitHub repository URL and get a security report with the exact fi
 
 ## 🚀 How to use
 
-1. Open the [live tool](https://repo-sentinel-dw95.onrender.com).
+1. Open the [live tool](https://repo-sentinal-dw95.onrender.com).
 2. Paste a URL like `https://github.com/owner/repo`.
 3. Click **Scan repository** and read the report.
 
