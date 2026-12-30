@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" data-theme="ember"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Code-up</title>
+<title>Repo-Sentinel</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono&family=Oswald:wght@700&family=Chakra+Petch:wght@700&family=Fraunces:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#080605;--panel:#15100d;--line:#4a2416;--ink:#f7ede6;--dim:#b7a298;--a:#ff6a13;--b:#a3121a;--head:Oswald,Impact,sans-serif;--r:0;--cut:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
@@ -35,7 +35,7 @@ pre,del,ins{font:14px/1.5 "JetBrains Mono",monospace;background:#0007;color:#f4f
 @media print{nav,button,form,canvas,#grid{display:none}body,.card,pre{background:#fff!important;color:#000!important}p{color:#000}.card{clip-path:none}}
 </style>
 <div id="grid"></div><canvas></canvas>
-<header><nav><b>Code-up</b><a href="#">New scan</a><a href="#history">History</a><a href="#docs">How it works</a><select id="theme" aria-label="Theme"><option value="ember">Orange and black</option><option value="cyber">Cyberpunk</option><option value="autumn">Autumn leaves</option></select></nav></header><main></main>
+<header><nav><b>Repo-Sentinel</b><a href="#">New scan</a><a href="#history">History</a><a href="#docs">How it works</a><select id="theme" aria-label="Theme"><option value="ember">Orange and black</option><option value="cyber">Cyberpunk</option><option value="autumn">Autumn leaves</option></select></nav></header><main></main>
 <script>
 const main=document.querySelector("main"), KEY="rs-history";
 const add=(p,tag,text="",props={})=>{const e=Object.assign(document.createElement(tag),props);e.textContent=text;p.append(e);return e};
@@ -78,7 +78,7 @@ function report(id,n){const h=load(),i=h.findIndex(x=>x.id===id),r=h[i]||(memory
  add(main,"p","Languages: "+(Object.entries(r.languages).map(x=>x.join(" ")).join(", ")||"none recognised"));
  const sc=add(main,"div","",{className:"grid"});Object.entries(r.scanners).forEach(([k,v])=>stat(sc,k,v));
  const prev=h.slice(i+1).find(x=>x.repo===r.repo&&x.branch===r.branch);if(i>=0&&prev){const a=new Set(prev.findings.map(sig)),b=new Set(r.findings.map(sig));add(main,"p",`Since the last scan: ${[...b].filter(x=>!a.has(x)).length} new, ${[...a].filter(x=>!b.has(x)).length} no longer reported.`)}
- add(main,"button","Save as PDF",{onclick:()=>{main.querySelectorAll("details").forEach(d=>d.open=true);print()}});add(main,"span"," ");add(main,"button","Export JSON",{onclick:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));a.download="code-up.json";a.click()}});
+ add(main,"button","Save as PDF",{onclick:()=>{main.querySelectorAll("details").forEach(d=>d.open=true);print()}});add(main,"span"," ");add(main,"button","Export JSON",{onclick:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));a.download="repo-sentinel.json";a.click()}});
  add(main,"h3","Potential findings, not confirmed vulnerabilities");
  const order={HIGH:0,MEDIUM:1,UNKNOWN:2,LOW:3};r.findings.map((f,i)=>[f,i]).sort((a,b)=>order[a[0].severity]-order[b[0].severity]).forEach(([f,i])=>{
   const d=add(main,"details","",{className:"card"}),s=add(d,"summary");add(s,"span",f.severity,{className:"tag "+f.severity});add(s,"span",f.title);
