@@ -1,12 +1,22 @@
 import io, json, os, re, shutil, subprocess, tempfile, zipfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
+from collections import Counter
 import httpx
 
 MAX_ZIP, MAX_FILE, MAX_TOTAL, MAX_FILES = 30_000_000, 500_000, 80_000_000, 3000
 SECRETS = [("AWS access key", r"\bAKIA[0-9A-Z]{16}\b"),
            ("GitHub token", r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
-           ("Private key", r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")]
+           ("Private key", r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+           ("Google API key", r"AIza[0-9A-Za-z_-]{35}"),
+           ("Possible hardcoded password", r"(?i)(?:password|passwd|secret|api_key)\s*[:=]\s*['\"][^'\"\s]{6,}['\"]")]
+LEVELS = {"ERROR": "HIGH", "WARNING": "MEDIUM", "INFO": "LOW"}
+FIXES = {"secrets": "Revoke and rotate the value, then load it from an environment variable.",
+         "osv": "Upgrade to a version the advisory lists as fixed.",
+         "bandit": "Review the data reaching this call and use the safer API for it.",
+         "semgrep": "Review the data flow and apply the fix the rule message describes."}
+LANGS = {".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript",
+         ".java": "Java", ".go": "Go", ".rb": "Ruby", ".php": "PHP", ".c": "C", ".cpp": "C++", ".rs": "Rust"}
 
 class ScanError(Exception):
     pass
@@ -30,7 +40,10 @@ def fetch(url, branch):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     base = f"https://api.github.com/repos/{owner}/{repo}"
     with httpx.Client(headers=headers, follow_redirects=True, timeout=60) as c:
-        branch = branch or check(c.get(base)).json()["default_branch"]
+        meta = check(c.get(base)).json()
+        if meta.get("private") and os.getenv("ALLOW_PRIVATE") != "1":
+            raise ScanError("Private repositories are disabled on this server")
+        branch = branch or meta["default_branch"]
         sha = check(c.get(f"{base}/commits/{quote(branch, safe='')}")).json()["sha"]
         data = bytearray()
         with c.stream("GET", f"{base}/zipball/{sha}") as r:
@@ -58,7 +71,7 @@ def fetch(url, branch):
     return f"{owner}/{repo}", branch, sha, files, skipped
 
 def finding(tool, title, severity, path, line, snippet, cwe=""):
-    return dict(tool=tool, title=title, severity=severity.upper(), path=path, line=line,
+    return dict(tool=tool, title=title, severity=LEVELS.get(severity.upper(), severity.upper()), fix=FIXES[tool], path=path, line=line,
                 snippet=snippet.strip()[:300], cwe=cwe, status="Needs manual review")
 
 def scan_secrets(files):
@@ -95,7 +108,7 @@ def scan_code(files):
         b, bs = run_tool("bandit", ["-r", ".", "-f", "json", "-q"], root, lambda x: finding(
             "bandit", x["issue_text"], x["issue_severity"], x["filename"].removeprefix("./"),
             x["line_number"], "", f"CWE-{x.get('issue_cwe', {}).get('id', '?')}"), files)
-        s, ss = run_tool("semgrep", ["scan", "--config", "p/security-audit", "--json", "."], root,
+        s, ss = run_tool("semgrep", ["scan", "--config", "p/security-audit", "--metrics=off", "--json", "."], root,
             lambda x: finding("semgrep", x["extra"]["message"], x["extra"]["severity"], x["path"],
             x["start"]["line"], "", ", ".join(x["extra"].get("metadata", {}).get("cwe", []))), files)
     return b + s, {"bandit": bs, "semgrep": ss}
@@ -107,13 +120,22 @@ def scan_dependencies(files):
             for n, line in enumerate(text.split("\n"), 1):
                 if m := re.match(r"\s*([\w.-]+)(?:\[.*?\])?==([\w.!+-]+)", line):
                     deps.append((path, n, line, m[1], m[2]))
+        if PurePosixPath(path).name == "package-lock.json":
+            try:
+                packages = json.loads(text).get("packages", {})
+            except ValueError:
+                continue
+            for key, info in packages.items():
+                if "node_modules/" in key and "version" in info:
+                    name = key.split("node_modules/")[-1]
+                    deps.append((path, 1, f"{name}@{info['version']}", name, info["version"]))
     if not deps:
-        return [], "no pinned requirements.txt entries"
+        return [], "no pinned dependencies found"
     found = []
     try:
         for i in range(0, len(deps), 500):
             chunk = deps[i:i + 500]
-            q = [{"package": {"name": d[3], "ecosystem": "PyPI"}, "version": d[4]} for d in chunk]
+            q = [{"package": {"name": d[3], "ecosystem": "npm" if d[0].endswith(".json") else "PyPI"}, "version": d[4]} for d in chunk]
             r = httpx.post("https://api.osv.dev/v1/querybatch", json={"queries": q}, timeout=60)
             r.raise_for_status()
             for (path, n, line, *_), res in zip(chunk, r.json()["results"]):
@@ -123,10 +145,18 @@ def scan_dependencies(files):
         return found, f"failed: {type(e).__name__}"
     return found, "completed"
 
-def scan(url, branch=None):
+def scan(url, branch=None, progress=lambda stage: None):
+    progress("Downloading repository")
     repo, branch, sha, files, skipped = fetch(url, branch)
+    progress("Analysing code")
     code, status = scan_code(files)
+    progress("Checking dependencies and secrets")
     deps, status["osv"] = scan_dependencies(files)
     status["secrets"] = "completed"
+    findings = scan_secrets(files) + code + deps
+    weight = {"HIGH": 10, "MEDIUM": 4, "LOW": 1}
+    languages = Counter(LANGS[x] for f in files if (x := PurePosixPath(f).suffix) in LANGS)
+    partial = any(v.startswith(("failed", "not installed", "completed with")) for v in status.values())
     return dict(repo=repo, branch=branch, commit=sha, files=len(files), skipped=skipped,
-                scanners=status, findings=scan_secrets(files) + code + deps)
+                scanners=status, findings=findings, languages=languages, partial=partial,
+                score=max(0, 100 - sum(weight.get(f["severity"], 4) for f in findings)))
