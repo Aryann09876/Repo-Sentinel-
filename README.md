@@ -6,6 +6,8 @@
 
 A security scanner for public GitHub repositories, with findings traced to the file and line.
 
+**[Open Repo-Sentinel live app](https://repo-sentinel-dw95.onrender.com)**
+
 [![Live demo](https://img.shields.io/badge/Live_demo-Open_Repo--Sentinel-ff6a13?style=for-the-badge)][live]
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
