@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from .scanner import ScanError, parse_url, scan
 
 logging.basicConfig(level=logging.INFO)
-app = FastAPI(title="RepoSentinel AI")
+app = FastAPI(title="Code-up")
 pool = ThreadPoolExecutor(max_workers=1)  # one scan at a time on a small server
 jobs, recent = {}, deque()
 
