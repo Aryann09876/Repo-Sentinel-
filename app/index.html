@@ -1,20 +1,47 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RepoSentinel AI</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repo Sentinel</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-body{margin:0 auto;max-width:56rem;padding:2rem 1rem;background:#101c2c;color:#e8eef5;font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-input,button{font:inherit;padding:.6rem;border-radius:4px;border:1px solid #5b718c;background:#172942;color:inherit;margin:0 .25rem .5rem 0}
-#url{width:min(100%,28rem)}button{background:#f2c14e;color:#101c2c}
-article{border-top:1px solid #38506d;padding:1rem 0}pre{overflow-x:auto;background:#09121f;padding:.75rem}
+:root{color-scheme:dark}body{margin:0 auto;max-width:60rem;padding:1rem;background:#18191d;color:#eceef2;font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+nav{display:flex;gap:1.25rem;flex-wrap:wrap;border-bottom:1px solid #33353d;padding-bottom:.75rem}a{color:#8fd3c4}
+h1{font-size:clamp(2rem,7vw,3.25rem);line-height:1.1;margin:2rem 0 .75rem}
+input,button{font:inherit;padding:.65rem .9rem;border-radius:6px;border:1px solid #484b55;background:#222329;color:inherit;margin:0 .25rem .5rem 0;box-sizing:border-box;max-width:100%}
+#url{width:28rem}button{background:#8fd3c4;color:#10201d;font-weight:600;cursor:pointer}
+.card{display:block;background:#222329;border-radius:8px;padding:.75rem 1rem;margin:.75rem 0;border-left:4px solid #666;overflow-wrap:anywhere}
+.HIGH{border-color:#ff6b6b}.MEDIUM{border-color:#ffb454}.LOW{border-color:#6cb6ff}
+pre{overflow-x:auto;background:#101115;padding:.75rem;border-radius:6px}meter{width:100%;height:1rem}
+@media print{nav,button{display:none}:root{color-scheme:light}body,.card,pre{background:#fff;color:#000}}
 </style>
-<h1>RepoSentinel AI</h1>
-<form><input id="url" required placeholder="https://github.com/owner/repo" aria-label="Repository URL"><input id="branch" placeholder="Branch (optional)" aria-label="Branch"><button>Scan repository</button></form>
-<p id="status" role="status"></p><main></main>
+<nav><a href="#">New scan</a><a href="#history">Dashboard and history</a><a href="#docs">How it works</a></nav><main></main>
 <script>
-const $=s=>document.querySelector(s), add=(p,tag,text)=>{const e=document.createElement(tag);e.textContent=text;p.append(e);return e};
-$("form").onsubmit=async ev=>{ev.preventDefault();$("main").replaceChildren();$("button").disabled=true;$("#status").textContent="Scanning. This can take a few minutes.";
-try{const r=await fetch("/api/scans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:$("#url").value,branch:$("#branch").value||null})});
-const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Scan failed");
-$("#status").textContent=`${d.repo} at ${d.commit.slice(0,7)}: ${d.findings.length} findings in ${d.files} files (${d.skipped} skipped). Scanners: ${Object.entries(d.scanners).map(x=>x.join(" ")).join("; ")}`;
-for(const f of d.findings){const a=add($("main"),"article","");add(a,"h3",`${f.severity}: ${f.title}`);add(a,"div",`${f.path}, line ${f.line} (${f.tool}${f.cwe?", "+f.cwe:""}). ${f.status}.`);add(a,"pre",f.snippet)}}
-catch(e){$("#status").textContent=e.message}$("button").disabled=false};
-</script>
+const main=document.querySelector("main"), KEY="rs-history";
+const add=(p,tag,text="",props={})=>{const e=Object.assign(document.createElement(tag),props);e.textContent=text;p.append(e);return e};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+const save=h=>{for(let n=20;n;n--)try{return localStorage.setItem(KEY,JSON.stringify(h.slice(0,n)))}catch{}};
+const sig=f=>[f.tool,f.title,f.path,f.snippet].join("|");
+const count=(r,s)=>r.findings.filter(f=>f.severity===s).length;
+function home(){add(main,"h1","Find the risks in a GitHub repository");add(main,"p","Static analysis, secret detection and dependency advisories, with the exact file and line. Your code is never run.");
+ const form=add(main,"form"), url=add(form,"input","",{id:"url",required:true,placeholder:"https://github.com/owner/repo",ariaLabel:"Repository URL"}), br=add(form,"input","",{placeholder:"Branch (optional)",ariaLabel:"Branch"});add(form,"button","Scan repository");const msg=add(main,"p","",{role:"status"});
+ form.onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/api/scans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:url.value,branch:br.value||null})});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Check the URL and branch");location.hash="scan/"+d.id}catch(x){msg.textContent=x.message}}}
+async function progress(id){const h=add(main,"h2","Scanning"),msg=add(main,"p","",{role:"status"});
+ while(location.hash==="#scan/"+id){try{const r=await fetch("/api/scans/"+id),d=await r.json();
+  if(!r.ok||d.state==="failed"){h.textContent="Scan failed";msg.textContent=d.error||d.detail;return}
+  if(d.state==="done"){save([{id,at:new Date().toISOString(),...d.result},...load()]);memory={id,...d.result};location.hash="report/"+id;return}
+  msg.textContent=d.stage}catch{msg.textContent="Connection lost. Retrying."}await new Promise(r=>setTimeout(r,2000))}}
+let memory;
+function report(id,n){const h=load(),i=h.findIndex(x=>x.id===id),r=h[i]||(memory?.id===id&&memory);if(!r)return add(main,"p","This report is not saved in this browser.");
+ if(n!==undefined){const f=r.findings[n];if(!f)return;add(main,"a","Back to report",{href:"#report/"+id});add(main,"h2",f.title);add(main,"p",`${f.severity} severity, ${f.status.toLowerCase()}. Found by ${f.tool}${f.cwe?", "+f.cwe:""}.`);add(main,"p",`${f.path}, line ${f.line}`);add(main,"pre",f.snippet);add(main,"h3","Suggested remediation");add(main,"p",f.fix);return}
+ add(main,"h2",`${r.repo} at ${r.commit.slice(0,7)}`);add(main,"h3",`Score ${r.score}/100${r.partial?" (partial: some checks did not complete)":""}`);add(main,"meter","",{max:100,value:r.score});
+ add(main,"p","Score is 100 minus 10 per high, 4 per medium or unknown, 1 per low. It is a rough guide, not a certification.");
+ add(main,"p",`${count(r,"HIGH")} high, ${count(r,"MEDIUM")} medium, ${count(r,"LOW")} low. ${r.files} files read, ${r.skipped} skipped.`);
+ add(main,"p","Languages: "+(Object.entries(r.languages).map(x=>x.join(" ")).join(", ")||"none recognised"));add(main,"p","Checks: "+Object.entries(r.scanners).map(x=>x.join(" ")).join("; "));
+ const prev=h.slice(i+1).find(x=>x.repo===r.repo&&x.branch===r.branch);if(i>=0&&prev){const a=new Set(prev.findings.map(sig)),b=new Set(r.findings.map(sig));add(main,"p",`Since the last scan: ${[...b].filter(x=>!a.has(x)).length} new, ${[...a].filter(x=>!b.has(x)).length} no longer reported.`)}
+ add(main,"button","Save as PDF",{onclick:()=>print()});add(main,"button","Export JSON",{onclick:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));a.download="repo-sentinel.json";a.click()}});
+ const order={HIGH:0,MEDIUM:1,UNKNOWN:2,LOW:3};r.findings.map((f,i)=>[f,i]).sort((a,b)=>order[a[0].severity]-order[b[0].severity]).forEach(([f,i])=>add(main,"a",`${f.severity}: ${f.title} (${f.path}:${f.line})`,{className:"card "+f.severity,href:`#report/${id}/${i}`}));
+ if(!r.findings.length)add(main,"p","No findings from the checks that ran. This does not prove the code is safe.")}
+function history_(){const h=load();add(main,"h2","Dashboard");add(main,"p",`${new Set(h.map(x=>x.repo)).size} repositories, ${h.length} saved scans, ${h.reduce((n,x)=>n+x.findings.length,0)} findings. Stored only in this browser.`);
+ h.forEach(r=>add(main,"a",`${r.repo}: score ${r.score}, ${r.findings.length} findings, ${new Date(r.at).toLocaleString()}`,{className:"card",href:"#report/"+r.id}))}
+function docs(){add(main,"h2","How it works");["The server downloads one commit, up to 30 MB, and reads text files without running them.","Bandit and Semgrep analyse code. Pattern rules look for secrets. OSV checks pinned requirements.txt and package-lock.json versions.","Findings are leads for manual review, not confirmed vulnerabilities."].forEach(t=>add(main,"p",t))}
+function route(){main.replaceChildren();const[v,id,n]=location.hash.slice(1).split("/");v==="scan"?progress(id):v==="report"?report(id,n):v==="history"?history_():v==="docs"?docs():home()}
+onhashchange=route;route();
+</script></html>
