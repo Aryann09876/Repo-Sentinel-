@@ -113,7 +113,7 @@ def fetch(url, branch):
                 skipped += 1
                 continue
             raw = z.read(info)
-            if b"\\0" in raw:
+            if 0 in raw:
                 skipped += 1
                 continue
             files["/".join(parts)] = raw.decode("utf-8", "replace")
