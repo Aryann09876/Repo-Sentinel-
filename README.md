@@ -1,12 +1,12 @@
 <div align="center">
 
-# ⚡ Code-up
+# ⚡ Repo-Sentinel
 
 ### Scan repositories. Understand risks. Improve your code.
 
 A security scanner for public GitHub repositories, with findings traced to the file and line.
 
-[![Live demo](https://img.shields.io/badge/Live_demo-Open_Code--up-ff6a13?style=for-the-badge)][live]
+[![Live demo](https://img.shields.io/badge/Live_demo-Open_Repo--Sentinel-ff6a13?style=for-the-badge)][live]
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
