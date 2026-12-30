@@ -1,14 +1,11 @@
-# Repo Sentinel
+# RepoSentinel AI (first slice)
 
-Scans a public GitHub repo for hardcoded secrets, known-vulnerable dependencies (OSV.dev) and risky code (Semgrep).
-
-## Use
     pip install -r requirements.txt
-    python sentinel.py https://github.com/owner/repo
+    uvicorn app.main:app --host 127.0.0.1
+    pytest
 
-Needs Python 3.9+ and git. The report is saved to report.md.
+Open http://127.0.0.1:8000. `GITHUB_TOKEN` (optional environment variable) raises rate limits and allows private repos.
+Run locally only: there is no login, so anyone who can reach the server can use your token.
 
-## Limits
-- Findings can be false positives, and a clean report does not prove a repo is safe.
-- Dependencies: only == pins in requirements.txt and npm package-lock.json.
-- Secrets: current files only (not git history), up to 1 MB each.
+Works now: GitHub fetch at a pinned commit, secret patterns, Bandit, Semgrep, OSV for pinned `requirements.txt`.
+Not built: login, database, file viewer, AI explanations, fixes, pull requests, analytics.

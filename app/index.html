@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepoSentinel AI</title>
+<style>
+body{margin:0 auto;max-width:56rem;padding:2rem 1rem;background:#101c2c;color:#e8eef5;font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+input,button{font:inherit;padding:.6rem;border-radius:4px;border:1px solid #5b718c;background:#172942;color:inherit;margin:0 .25rem .5rem 0}
+#url{width:min(100%,28rem)}button{background:#f2c14e;color:#101c2c}
+article{border-top:1px solid #38506d;padding:1rem 0}pre{overflow-x:auto;background:#09121f;padding:.75rem}
+</style>
+<h1>RepoSentinel AI</h1>
+<form><input id="url" required placeholder="https://github.com/owner/repo" aria-label="Repository URL"><input id="branch" placeholder="Branch (optional)" aria-label="Branch"><button>Scan repository</button></form>
+<p id="status" role="status"></p><main></main>
+<script>
+const $=s=>document.querySelector(s), add=(p,tag,text)=>{const e=document.createElement(tag);e.textContent=text;p.append(e);return e};
+$("form").onsubmit=async ev=>{ev.preventDefault();$("main").replaceChildren();$("button").disabled=true;$("#status").textContent="Scanning. This can take a few minutes.";
+try{const r=await fetch("/api/scans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:$("#url").value,branch:$("#branch").value||null})});
+const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Scan failed");
+$("#status").textContent=`${d.repo} at ${d.commit.slice(0,7)}: ${d.findings.length} findings in ${d.files} files (${d.skipped} skipped). Scanners: ${Object.entries(d.scanners).map(x=>x.join(" ")).join("; ")}`;
+for(const f of d.findings){const a=add($("main"),"article","");add(a,"h3",`${f.severity}: ${f.title}`);add(a,"div",`${f.path}, line ${f.line} (${f.tool}${f.cwe?", "+f.cwe:""}). ${f.status}.`);add(a,"pre",f.snippet)}}
+catch(e){$("#status").textContent=e.message}$("button").disabled=false};
+</script>
