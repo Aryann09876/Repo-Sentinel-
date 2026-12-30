@@ -34,6 +34,33 @@ def check(r):
         raise ScanError(f"GitHub {r.status_code}: {hint}")
     return r
 
+def download_public_archive(owner, repo, branch=None):
+    # Public codeload archives do not require GitHub REST API metadata calls.
+    candidates = [branch] if branch else ["main", "master"]
+    last_status = None
+    with httpx.Client(follow_redirects=True, timeout=60,
+                      headers={"User-Agent": "RepoSentinel/1.0"}) as archive_client:
+        for ref in candidates:
+            url = f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/{quote(ref, safe='')}"
+            data = bytearray()
+            with archive_client.stream("GET", url) as response:
+                if response.status_code == 404:
+                    last_status = 404
+                    continue
+                if response.status_code >= 400:
+                    last_status = response.status_code
+                    continue
+                for chunk in response.iter_bytes():
+                    data += chunk
+                    if len(data) > MAX_ZIP:
+                        raise ScanError("Repository is over the 30 MB download limit")
+            return bytes(data), ref
+    if last_status == 404:
+        raise ScanError("Public repository archive not found. Check the repository URL and branch name.")
+    if last_status:
+        raise ScanError(f"GitHub archive download returned HTTP {last_status}. The host may be blocking archive downloads.")
+    raise ScanError("Could not download a public repository archive.")
+
 def fetch(url, branch):
     owner, repo = parse_url(url)
     token = os.getenv("GITHUB_TOKEN")
@@ -41,39 +68,41 @@ def fetch(url, branch):
     if token:
         headers["Authorization"] = f"Bearer {token}"
     base = f"https://api.github.com/repos/{owner}/{repo}"
+    sha = None
+    archive_data = None
+    selected_branch = branch
     with httpx.Client(headers=headers, follow_redirects=True, timeout=60) as c:
         meta_response = c.get(base)
-        use_archive_fallback = meta_response.status_code in (403, 429)
-        if use_archive_fallback and not branch:
-            raise ScanError(
-                "GitHub API rate limit reached. Enter the repository branch (usually main) "
-                "to use the public archive fallback, or configure GITHUB_TOKEN on Render."
-            )
-        if use_archive_fallback:
-            # codeload serves public source archives without consuming GitHub REST API quota.
-            sha = f"branch:{branch}"
-            archive_url = f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/{quote(branch, safe='')}"
+        if meta_response.status_code in (403, 429):
+            archive_data, selected_branch = download_public_archive(owner, repo, branch)
+            sha = f"branch:{selected_branch}"
         else:
+            if meta_response.status_code == 401:
+                raise ScanError("GitHub token was rejected. Update or remove GITHUB_TOKEN in Render Environment.")
             meta = check(meta_response).json()
             if meta.get("private") and os.getenv("ALLOW_PRIVATE") != "1":
                 raise ScanError("Private repositories are disabled on this server")
-            branch = branch or meta["default_branch"]
-            commit_response = c.get(f"{base}/commits/{quote(branch, safe='')}")
+            selected_branch = branch or meta["default_branch"]
+            commit_response = c.get(f"{base}/commits/{quote(selected_branch, safe='')}")
             if commit_response.status_code in (403, 429):
-                sha = f"branch:{branch}"
-                archive_url = f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/{quote(branch, safe='')}"
+                archive_data, selected_branch = download_public_archive(owner, repo, selected_branch)
+                sha = f"branch:{selected_branch}"
             else:
                 sha = check(commit_response).json()["sha"]
-                archive_url = f"{base}/zipball/{sha}"
-        data = bytearray()
-        with c.stream("GET", archive_url) as r:
-            check(r)
-            for chunk in r.iter_bytes():
-                data += chunk
-                if len(data) > MAX_ZIP:
-                    raise ScanError("Repository is over the 30 MB download limit")
+                with c.stream("GET", f"{base}/zipball/{sha}") as response:
+                    if response.status_code in (403, 429):
+                        archive_data, selected_branch = download_public_archive(owner, repo, selected_branch)
+                        sha = f"branch:{selected_branch}"
+                    else:
+                        check(response)
+                        data = bytearray()
+                        for chunk in response.iter_bytes():
+                            data += chunk
+                            if len(data) > MAX_ZIP:
+                                raise ScanError("Repository is over the 30 MB download limit")
+                        archive_data = bytes(data)
     files, skipped, total = {}, 0, 0
-    with zipfile.ZipFile(io.BytesIO(bytes(data))) as z:
+    with zipfile.ZipFile(io.BytesIO(archive_data)) as z:
         for info in z.infolist():
             if info.is_dir():
                 continue
@@ -84,11 +113,11 @@ def fetch(url, branch):
                 skipped += 1
                 continue
             raw = z.read(info)
-            if b"\0" in raw:
+            if b"\\0" in raw:
                 skipped += 1
                 continue
             files["/".join(parts)] = raw.decode("utf-8", "replace")
-    return f"{owner}/{repo}", branch, sha, files, skipped
+    return f"{owner}/{repo}", selected_branch, sha, files, skipped
 
 def finding(tool, title, severity, path, line, snippet, cwe=""):
     return dict(tool=tool, title=title, severity=LEVELS.get(severity.upper(), severity.upper()), fix=FIXES[tool], path=path, line=line,
