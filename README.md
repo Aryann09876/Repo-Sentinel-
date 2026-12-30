@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🛡️ Repo-Sentinal
+# ⚡ Code-up
 
-### Secure your code. Before attackers find it.
+### Scan repositories. Understand risks. Improve your code.
 
-[![Live demo](https://img.shields.io/badge/Live_demo-Open_Repo_Sentinel-ff6a13?style=for-the-badge)](https://repo-sentinel-dw95.onrender.com)
+[![Live demo](https://img.shields.io/badge/Live_demo-Open_Code--up-ff6a13?style=for-the-badge)](https://repo-sentinel-dw95.onrender.com)
 
 **https://repo-sentinel-dw95.onrender.com**
 
@@ -13,41 +13,43 @@
 
 </div>
 
-Paste a public GitHub repository URL and get a security report with the exact file and line. The scanned code is never run.
+Code-up scans a public GitHub repository and creates a security report with file and line references. The scanned code is never executed.
 
-## ✨ Features
+## Features
 
-| | |
-|---|---|
-| 🔍 **Code analysis** | Bandit and Semgrep |
-| 🔑 **Secret detection** | Pattern checks for keys and passwords |
-| 📦 **Dependency advisories** | OSV checks for `requirements.txt` and `package-lock.json` |
-| 📊 **Security score** | Severity breakdown and suggested fixes |
-| 🗂️ **History and export** | Saved in your browser, export as JSON or PDF |
-| 🎨 **Three themes** | Orange and black, cyberpunk, autumn leaves |
+- Static code analysis with Bandit and Semgrep
+- Secret-pattern checks for keys and passwords
+- Dependency advisory checks for supported manifest files
+- Security score, severity breakdown and suggested fixes
+- Browser-based scan history with JSON and PDF export
+- Three visual themes: orange and black, cyberpunk, and autumn leaves
 
-## 🚀 How to use
+## Use Code-up
 
-1. Open the [live tool](https://repo-sentinal-dw95.onrender.com).
-2. Paste a URL like `https://github.com/owner/repo`.
-3. Click **Scan repository** and read the report.
+1. Open the [live app](https://repo-sentinel-dw95.onrender.com).
+2. Paste a public GitHub repository URL.
+3. Select **Scan repository** and review the findings.
 
-The first visit may be slow if the server is waking up.
+The first visit may take a little longer while the free server wakes up.
 
-## 💻 Run locally
+## Run locally
 
 ```bash
 pip install -r requirements.txt
-uvicorn app.main:app
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 pytest
 ```
 
-**Render:** build with `pip install -r requirements.txt`, start with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/healthz`.
+## Render deployment
 
-Optional variables: `GITHUB_TOKEN` (higher rate limits), `ALLOW_PRIVATE=1` (only for a server nobody else can reach).
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Health check: `/healthz`
 
-## 🛣️ Not built yet
+Optional environment variables: `GITHUB_TOKEN` for higher GitHub API rate limits. `ALLOW_PRIVATE=1` should only be used on a server that is not publicly reachable.
 
-AI review, login, server database, GitHub OAuth, pull requests and webhooks.
+## Limitations
 
-> Findings are leads for manual review. A score of 100 does not prove the code is safe.
+AI review, login, server-side database storage, GitHub OAuth, automated pull requests and webhooks are not implemented yet.
+
+> Findings are signals for manual review, not proof of vulnerabilities. A score of 100 does not guarantee that code is safe.
