@@ -1,2 +1,117 @@
-Repo Sentinel
-Repo SentinelNew scanHistoryHow it worksOrange and blackCyberpunkAutumn leaves
+<!doctype html><html lang="en" data-theme="ember"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repo Sentinel</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono&family=Oswald:wght@700&family=Chakra+Petch:wght@700&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080605;--panel:#15100d;--line:#4a2416;--ink:#f7ede6;--dim:#b7a298;--a:#ff6a13;--b:#a3121a;--head:Oswald,Impact,sans-serif;--r:0;--cut:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+[data-theme=cyber]{--bg:#070a1c;--panel:#0e1330cc;--line:#3b3f8f;--ink:#eaf0ff;--dim:#9aa6d6;--a:#22d3ff;--b:#9d4dff;--head:"Chakra Petch",sans-serif;--r:4px;--cut:none}
+[data-theme=autumn]{--bg:#111a13;--panel:#24211ae0;--line:#5c4a30;--ink:#f6ecd9;--dim:#c3b394;--a:#e9a23b;--b:#b4531f;--head:Fraunces,Georgia,serif;--r:26px;--cut:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;transition:background .5s,color .5s;min-height:100vh}
+canvas,#grid{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+[data-theme=ember] #grid{background:radial-gradient(ellipse at 50% 115%,#a3121a66,transparent 60%)}
+[data-theme=cyber] #grid{inset:auto 0 0;height:55%;width:auto;background:repeating-linear-gradient(90deg,#9d4dff55 0 1px,transparent 1px 48px),repeating-linear-gradient(#22d3ff44 0 1px,transparent 1px 48px);transform:perspective(300px) rotateX(50deg);transform-origin:bottom;animation:run 3s linear infinite}
+[data-theme=autumn] #grid{background:radial-gradient(circle at 80% 0,#b4531f55,transparent 55%),radial-gradient(circle at 0 100%,#2f5a3a88,transparent 55%)}
+@keyframes run{to{background-position:0 48px}}
+header,main{max-width:64rem;margin:auto;padding:1rem}nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding-bottom:.75rem;border-bottom:1px solid var(--line)}
+[data-theme=ember] nav{border-bottom:6px solid;border-image:repeating-linear-gradient(135deg,var(--a) 0 10px,#000 10px 20px) 6}
+nav b{font:700 1.3rem var(--head);margin-right:auto}a{color:var(--a)}
+h1,h2,h3{font-family:var(--head);line-height:1.15}h1{font-size:clamp(2.3rem,9vw,4.5rem);margin:2.5rem 0 1rem;max-width:14ch}
+[data-theme=cyber] h1{text-shadow:0 0 24px var(--b)}p{color:var(--dim);overflow-wrap:anywhere}
+input,select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:.8rem 1rem;max-width:100%}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button{background:linear-gradient(100deg,var(--a),var(--b));color:#fff;text-shadow:0 1px 3px #000;font-weight:600;border:0;cursor:pointer;transition:transform .2s,filter .2s}button:hover{transform:translateY(-2px);filter:brightness(1.15)}button:disabled{opacity:.5}
+form,form.card{display:grid;gap:.75rem}.big{font:700 1.3rem var(--head);padding:1rem}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);clip-path:var(--cut);padding:1rem 1.25rem;margin:.8rem 0;color:var(--ink);text-decoration:none;animation:in .4s both}
+[data-theme=cyber] .card{box-shadow:inset 0 0 18px #9d4dff33}
+form.card{display:grid}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.75rem}.grid .card{margin:0}.grid strong{display:block;font:700 1.8rem var(--head)}
+.ring{width:11rem;aspect-ratio:1;border-radius:50%;margin:1rem auto;display:grid;place-content:center;background:radial-gradient(var(--bg) 62%,transparent 63%),conic-gradient(var(--a) calc(var(--v)*1%),var(--line) 0);font:700 3rem var(--head)}
+[data-theme=autumn] .ring{border-radius:42% 58% 55% 45%}
+.scan{height:.8rem;background:var(--line);border-radius:var(--r);overflow:hidden}.scan i{display:block;height:100%;background:linear-gradient(90deg,var(--b),var(--a));transition:width .8s;animation:pulse 1.2s infinite alternate}@keyframes pulse{to{filter:brightness(1.8)}}
+summary{cursor:pointer;overflow-wrap:anywhere}.tag{font-weight:600;padding:.1rem .5rem;margin-right:.5rem;border:1px solid;border-radius:var(--r)}
+.HIGH{color:#ff7b72}.MEDIUM{color:#ffc061}.LOW{color:#7cc4ff}.UNKNOWN{color:#d6b4ff}
+pre,del,ins{font:14px/1.5 "JetBrains Mono",monospace;background:#0007;color:#f4f4f4;padding:.75rem;overflow-x:auto;display:block;text-decoration:none;white-space:pre-wrap}del{border-left:3px solid #ff7b72}ins{border-left:3px solid #7ee787}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{nav,button,form,canvas,#grid{display:none}body,.card,pre{background:#fff!important;color:#000!important}p{color:#000}.card{clip-path:none}}
+</style>
+<div id="grid"></div><canvas></canvas>
+<header><nav><b>Repo Sentinel</b><a href="#">New scan</a><a href="#history">History</a><a href="#docs">How it works</a><select id="theme" aria-label="Theme"><option value="ember">Orange and black</option><option value="cyber">Cyberpunk</option><option value="autumn">Autumn leaves</option></select></nav></header><main></main>
+<script>
+const main=document.querySelector("main"), KEY="rs-history";
+const add=(p,tag,text="",props={})=>{const e=Object.assign(document.createElement(tag),props);e.textContent=text;p.append(e);return e};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+const save=h=>{for(let n=20;n;n--)try{return localStorage.setItem(KEY,JSON.stringify(h.slice(0,n)))}catch{}};
+const sig=f=>[f.tool,f.title,f.path,f.snippet].join("|");
+const count=(r,s)=>r.findings.filter(f=>f.severity===s).length;
+const stat=(p,label,value)=>{const c=add(p,"div","",{className:"card"});add(c,"strong",value);add(c,"span",label)};
+function home(){add(main,"h1","Secure your code. Before attackers find it.");add(main,"p","Static analysis, secret detection and dependency advisories, with the exact file and line. Your code is never run.");
+ const form=add(main,"form","",{className:"card"}), url=add(form,"input","",{required:true,placeholder:"https://github.com/owner/repo",ariaLabel:"Repository URL"}), br=add(form,"input","",{placeholder:"Branch (optional)",ariaLabel:"Branch"}), btn=add(form,"button","Scan repository",{className:"big"}), msg=add(form,"p","",{role:"status"});
+ form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;try{const r=await fetch("/api/scans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:url.value,branch:br.value||null})});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Check the URL and branch");location.hash="scan/"+d.id}catch(x){msg.textContent=x.message;btn.disabled=false}}}
+const STAGES=["Queued","Downloading repository","Analysing code","Checking dependencies and secrets"];
+async function progress(id){const h=add(main,"h2","Scanning"),msg=add(main,"p","",{role:"status"}),bar=add(add(main,"div","",{className:"scan"}),"i"),g=add(main,"div","",{className:"grid"});
+ add(main,"p","The file count appears in the report when the scan finishes.");
+ while(location.hash==="#scan/"+id){try{const r=await fetch("/api/scans/"+id),d=await r.json();
+  if(!r.ok||d.state==="failed"){h.textContent="Scan failed";msg.textContent=d.error||d.detail;bar.parentNode.remove();g.remove();return}
+  if(d.state==="done"){save([{id,at:new Date().toISOString(),...d.result},...load()]);memory={id,...d.result};location.hash="report/"+id;return}
+  msg.textContent=d.stage;const s=STAGES.indexOf(d.stage);bar.style.width=(s+1)*23+"%";g.replaceChildren();
+  [["Bandit",2],["Semgrep",2],["OSV",3],["Secrets",3]].forEach(([n,at])=>stat(g,n,s<at?"Waiting":s===at?"Running":"Done"))
+  }catch{msg.textContent="Connection lost. Retrying."}await new Promise(r=>setTimeout(r,2000))}}
+let memory,canPR;
+const hasPR=()=>canPR??=fetch("/openapi.json").then(r=>r.json()).then(d=>!!d.paths["/api/pulls"]).catch(()=>{canPR=undefined;return false});
+async function prForm(box,r,f){if(!await hasPR())return add(box,"p","Auto fix, preview and pull requests are not available on this server yet.");
+ add(box,"h3","Fix this line");const form=add(box,"form");
+ const fix=add(form,"input","",{value:f.snippet,required:true,ariaLabel:"Fixed line"});
+ add(form,"p","Preview changes");add(form,"del",f.snippet);const after=add(form,"ins",f.snippet);fix.oninput=()=>after.textContent=fix.value;
+ const key=add(form,"input","",{type:"password",required:true,placeholder:"Passphrase",ariaLabel:"Passphrase"});
+ const btn=add(form,"button","Create pull request"),msg=add(box,"p","",{role:"status"});
+ form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;msg.textContent="Opening pull request";
+  try{const res=await fetch("/api/pulls",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({repo:r.repo,base:r.branch,path:f.path,line:f.line,snippet:f.snippet,replacement:fix.value,key:key.value})});
+   const d=await res.json();if(!res.ok)throw Error(typeof d.detail==="string"?d.detail:"Check the form");
+   msg.textContent="";add(msg,"a","View your pull request",{href:d.url,target:"_blank",rel:"noopener"})}
+  catch(x){msg.textContent=x.message;btn.disabled=false}}}
+function report(id,n){const h=load(),i=h.findIndex(x=>x.id===id),r=h[i]||(memory?.id===id&&memory);if(!r)return add(main,"p","This report is not saved in this browser.");
+ add(main,"h2",`${r.repo} at ${r.commit.startsWith("branch:")?r.branch:r.commit.slice(0,7)}`);
+ add(main,"div",r.score,{className:"ring",role:"img",ariaLabel:`Score ${r.score} out of 100`}).style.setProperty("--v",r.score);
+ add(main,"p",`Score out of 100${r.partial?" (partial: some checks did not complete)":""}. 100 minus 10 per high, 4 per medium or unknown, 1 per low. A rough guide, not a certification.`);
+ const g=add(main,"div","",{className:"grid"});stat(g,"Potential findings",r.findings.length);stat(g,"Critical (not rated by these scanners)","—");
+ ["HIGH","MEDIUM","LOW","UNKNOWN"].forEach(s=>stat(g,s[0]+s.slice(1).toLowerCase(),count(r,s)));stat(g,"Files read",r.files);stat(g,"Files skipped",r.skipped);
+ add(main,"p","Languages: "+(Object.entries(r.languages).map(x=>x.join(" ")).join(", ")||"none recognised"));
+ const sc=add(main,"div","",{className:"grid"});Object.entries(r.scanners).forEach(([k,v])=>stat(sc,k,v));
+ const prev=h.slice(i+1).find(x=>x.repo===r.repo&&x.branch===r.branch);if(i>=0&&prev){const a=new Set(prev.findings.map(sig)),b=new Set(r.findings.map(sig));add(main,"p",`Since the last scan: ${[...b].filter(x=>!a.has(x)).length} new, ${[...a].filter(x=>!b.has(x)).length} no longer reported.`)}
+ add(main,"button","Save as PDF",{onclick:()=>{main.querySelectorAll("details").forEach(d=>d.open=true);print()}});add(main,"span"," ");add(main,"button","Export JSON",{onclick:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));a.download="repo-sentinel.json";a.click()}});
+ add(main,"h3","Potential findings, not confirmed vulnerabilities");
+ const order={HIGH:0,MEDIUM:1,UNKNOWN:2,LOW:3};r.findings.map((f,i)=>[f,i]).sort((a,b)=>order[a[0].severity]-order[b[0].severity]).forEach(([f,i])=>{
+  const d=add(main,"details","",{className:"card"}),s=add(d,"summary");add(s,"span",f.severity,{className:"tag "+f.severity});add(s,"span",f.title);
+  let built;d.ontoggle=()=>{if(!d.open||built)return;built=1;add(d,"p",`${f.status}. Found by ${f.tool}${f.cwe?", "+f.cwe:""}.`);add(d,"p",`${f.path}, line ${f.line}`);add(d,"pre",f.snippet);add(d,"h3","Suggested fix");add(d,"p",f.fix);prForm(d,r,f)};
+  if(String(i)===n)d.open=true});
+ if(!r.findings.length)add(main,"p","No findings from the checks that ran. This does not prove the code is safe.")}
+function history_(){const h=load();add(main,"h2","Scan history");add(main,"p",`${new Set(h.map(x=>x.repo)).size} repositories, ${h.length} saved scans, ${h.reduce((n,x)=>n+x.findings.length,0)} findings. Stored only in this browser.`);
+ h.forEach(r=>{const c=add(main,"a","",{className:"card",href:"#report/"+r.id});add(c,"h3",r.repo);add(c,"p",`Score ${r.score}, ${r.findings.length} findings, ${new Date(r.at).toLocaleString()}`);add(c,"span","View report")})}
+function docs(){add(main,"h2","How it works");["The server downloads one commit, up to 30 MB, and reads text files without running them.","Bandit and Semgrep analyse code. Pattern rules look for secrets. OSV checks pinned requirements.txt and package-lock.json versions.","Findings are leads for manual review, not confirmed vulnerabilities."].forEach(t=>add(main,"p",t,{className:"card"}))}
+function route(){main.replaceChildren();const[v,id,n]=location.hash.slice(1).split("/");v==="scan"?progress(id):v==="report"?report(id,n):v==="history"?history_():v==="docs"?docs():home()}
+// Background: rising sparks, drifting data dots, or falling leaves
+const cv=document.querySelector("canvas"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)"),root=document.documentElement;
+let bits=[],px=0,frame;
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight;bits=Array.from({length:innerWidth<600?28:60},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,z:.3+Math.random(),p:Math.random()*7,c:Math.random()*4|0}))};
+function draw(t=0){const th=root.dataset.theme,{width:w,height:h}=cv;cx.clearRect(0,0,w,h);
+ for(const b of bits){const wind=Math.sin(t/1400+b.p);
+  b.y+=b.z*(th==="ember"?-1.4:th==="cyber"?.4:.9);b.x+=th==="autumn"?(wind+.5)*b.z:wind*.3;
+  b.y=(b.y+h+40)%(h+40);b.x=(b.x+w)%w;
+  cx.save();cx.translate(b.x+px*b.z,b.y-20);cx.globalAlpha=Math.min(1,b.z*.6);
+  if(th==="autumn"){const s=9*b.z;cx.rotate(wind+b.p+t/2000);cx.scale(Math.cos(t/700+b.p),1);cx.fillStyle=["#e9a23b","#b4531f","#8a5a2b","#d9731f"][b.c];
+   cx.beginPath();cx.moveTo(0,-s);cx.quadraticCurveTo(s,-s/3,0,s);cx.quadraticCurveTo(-s,-s/3,0,-s);cx.fill();cx.fillRect(-.5,s*.7,1,s*.7)}
+  else if(th==="ember"){cx.rotate(.3+wind*.2);cx.fillStyle=b.c?"#ff6a13":"#ffd08a";cx.fillRect(0,0,1.8*b.z,9*b.z)}
+  else{cx.fillStyle=b.c%2?"#22d3ff":"#9d4dff";cx.fillRect(0,0,3*b.z,3*b.z)}
+  cx.restore()}}
+const loop=t=>{draw(t);frame=requestAnimationFrame(loop)};
+const animate=()=>{cancelAnimationFrame(frame);still.matches?draw():loop(0)};
+const pick=document.querySelector("#theme");
+const setTheme=v=>{root.dataset.theme=pick.value=v;try{localStorage.setItem("rs-theme",v)}catch{}animate()};
+pick.onchange=()=>setTheme(pick.value);
+onpointermove=e=>px=(e.clientX/innerWidth-.5)*24;
+let width=innerWidth;onresize=()=>{if(innerWidth!==width){width=innerWidth;size();animate()}else{cv.height=innerHeight;if(still.matches)draw()}};
+still.onchange=animate;
+let saved;try{saved=localStorage.getItem("rs-theme")}catch{}
+size();setTheme(["ember","cyber","autumn"].includes(saved)?saved:"ember");
+onhashchange=route;route();
+</script></html>
