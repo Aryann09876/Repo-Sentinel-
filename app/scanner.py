@@ -37,16 +37,36 @@ def check(r):
 def fetch(url, branch):
     owner, repo = parse_url(url)
     token = os.getenv("GITHUB_TOKEN")
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    headers = {"User-Agent": "RepoSentinel/1.0", "Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     base = f"https://api.github.com/repos/{owner}/{repo}"
     with httpx.Client(headers=headers, follow_redirects=True, timeout=60) as c:
-        meta = check(c.get(base)).json()
-        if meta.get("private") and os.getenv("ALLOW_PRIVATE") != "1":
-            raise ScanError("Private repositories are disabled on this server")
-        branch = branch or meta["default_branch"]
-        sha = check(c.get(f"{base}/commits/{quote(branch, safe='')}")).json()["sha"]
+        meta_response = c.get(base)
+        use_archive_fallback = meta_response.status_code in (403, 429)
+        if use_archive_fallback and not branch:
+            raise ScanError(
+                "GitHub API rate limit reached. Enter the repository branch (usually main) "
+                "to use the public archive fallback, or configure GITHUB_TOKEN on Render."
+            )
+        if use_archive_fallback:
+            # codeload serves public source archives without consuming GitHub REST API quota.
+            sha = f"branch:{branch}"
+            archive_url = f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/{quote(branch, safe='')}"
+        else:
+            meta = check(meta_response).json()
+            if meta.get("private") and os.getenv("ALLOW_PRIVATE") != "1":
+                raise ScanError("Private repositories are disabled on this server")
+            branch = branch or meta["default_branch"]
+            commit_response = c.get(f"{base}/commits/{quote(branch, safe='')}")
+            if commit_response.status_code in (403, 429):
+                sha = f"branch:{branch}"
+                archive_url = f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/{quote(branch, safe='')}"
+            else:
+                sha = check(commit_response).json()["sha"]
+                archive_url = f"{base}/zipball/{sha}"
         data = bytearray()
-        with c.stream("GET", f"{base}/zipball/{sha}") as r:
+        with c.stream("GET", archive_url) as r:
             check(r)
             for chunk in r.iter_bytes():
                 data += chunk
